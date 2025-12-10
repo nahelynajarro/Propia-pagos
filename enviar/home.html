@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inicio</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+</head>
+<body class="bg-light">
+
+
+<div id="mensajeNotificacion" 
+     style="display:none; position:fixed; top:20px; right:20px; background-color:#4CAF50; 
+            color:white; padding:15px 20px; border-radius:8px; font-size:1rem; 
+            box-shadow:0 4px 8px rgba(0,0,0,0.2); z-index:9999;">
+</div>
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5>Bienvenido, {{ usuario }}</h5>
+        <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">Cerrar sesión</a>
+    </div>
+
+    <!-- Búsqueda de Cliente -->
+    <div class="card mb-4">
+        <div class="card-header">Búsqueda de Cliente</div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <input type="text" id="documento_busqueda" class="form-control" placeholder="Ingrese Documento" required>
+                </div>
+                <div class="col-md-2">
+                    <button id="btnBuscar" class="btn btn-primary w-100" type="button">Buscar</button>
+                </div>
+            </div>
+
+            <div class="table-responsive mt-3">
+                <table id="tablaCuentas"
+                       class="table table-striped table-hover table-bordered align-middle"
+                       style="table-layout:auto; width:100%; white-space:nowrap;">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Segmento</th>
+                            <th>Documento</th>
+                            <th>Cliente</th>
+                            <th>Cartera</th>
+                            <th>Subcartera</th>
+                            <th>Cuenta</th>
+                            <th>Cuenta Origen</th>
+                            <th>Capital</th>
+                            <th>Última Fecha Pago</th>
+                            <th>Último Monto Pago</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registro de Pago -->
+    <div class="card">
+        <div class="card-header">Registro de Pago</div>
+        <div class="card-body">
+            <form id="formPago" enctype="multipart/form-data" method="POST" novalidate>
+                
+                <input type="hidden" name="documento"        id="doc_cliente">
+                <input type="hidden" name="cliente"          id="nom_cliente">
+                <input type="hidden" name="cuenta"           id="cta_cliente">
+                <input type="hidden" name="cartera"          id="cart_cliente">
+                <input type="hidden" name="subcartera"       id="subcart_cliente">
+                <input type="hidden" name="capital"          id="cap_cliente">
+                <input type="hidden" name="nombre_supervisor" id="nom_supervisor" value="{{ usuario }}">
+
+                <div class="row g-3">
+                    <!-- Fecha de Pago -->
+                    <div class="col-md-4">
+                        <label class="form-label">Fecha de Pago</label>
+                        <input type="text" id="fecha_pago" name="fecha_pago" class="form-control" placeholder="Seleccione fecha" required>
+                    </div>
+
+                    <!-- Banco -->
+                    <div class="col-md-4">
+                        <label class="form-label">Banco</label>
+                        <select name="banco" class="form-select" required>
+                            <option value="">Seleccione</option>
+                            <option>BCP-DIRECTO</option>
+                            <option>BBVA-DIRECTO</option>
+                            <option>INTERBANK-DIRECTO</option>
+                            <option>REC-CARSA</option>
+                            <option>YAPE</option>
+                            <option>CUENTA CORRIENTE BBVA</option>
+                            <option>CUENTA CORRIENTE INTERBANK</option>
+                            <option>OTROS INTERBANCARIO</option>
+                        </select>
+                    </div>
+
+                    <!-- Tipo de Pago -->
+                    <div class="col-md-4">
+                        <label class="form-label">Tipo de Pago</label>
+                        <select name="tipo_pago" class="form-select" required>
+                            <option value="">Seleccione</option>
+                            <option>EXCEPCION</option>
+                            <option>POLITICA</option>
+                            <option>PARCIAL</option>
+                            <option>CONVENIO</option>
+                            <option>ALICUOTA</option>
+                            <option>DUPLICADO DE CNA</option>
+                        </select>
+                    </div>
+
+                    <!-- Gestor Call -->
+                    <div class="col-md-4">
+                        <label class="form-label">Gestor Call</label>
+                        <select name="gestor_call" id="gestor_call" class="form-control" required>
+                            <option value="">Seleccione...</option>
+                        </select>
+                    </div>
+
+                    <!-- Perfil Usuario -->
+                    <div class="col-md-4">
+                        <label class="form-label">Perfil Usuario</label>
+                        <select name="perfil_usuario" class="form-select" required>
+                            <option value="">Seleccione</option>
+                            <option>ASESOR NUEVO</option>
+                            <option>ASESOR PROPIA</option>
+                            <option>ASESOR TOP</option>
+                            <option>ESTRUCTURA</option>
+                        </select>
+                    </div>
+
+                    <!-- Monto Pagado -->
+                    <div class="col-md-4">
+                        <label class="form-label">Monto Pagado</label>
+                        <input type="number" step="0.01" name="monto_pagado" class="form-control" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Nro Voucher</label>
+                        <input type="text" name="operacion" class="form-control" required
+                               maxlength="10"
+                               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,10)"
+                               placeholder="Ingrese hasta 10 números">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Adjuntar Imagen</label>
+                        <input type="file" name="imagen_voucher" class="form-control" required
+                               accept=".jpg,.jpeg,.png,.gif,.webp"
+                               onchange="validarImagen(this)">
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <label class="form-label">Correo</label>
+                        <input type="email" name="correo_e" class="form-control">
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary w-100 shadow rounded-pill" style="font-size: 1.1rem;">
+                        <i class="fas fa-floppy-disk me-2"></i> Guardar Registro
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+flatpickr("#fecha_pago", {
+    dateFormat: "Y-m-d",
+    altInput: true,
+    altFormat: "d/m/Y",
+    locale: "es",
+    allowInput: true,
+    disableMobile: true
+});
+
+
+document.getElementById("btnBuscar").addEventListener("click", buscarCliente);
+function buscarCliente() {
+    const doc = document.getElementById("documento_busqueda").value.trim();
+    if (!doc) { alert("Ingrese un documento."); return; }
+
+    fetch(`/buscar?documento=${encodeURIComponent(doc)}`)
+      .then(res => res.json())
+      .then(data => {
+          const tbody = document.querySelector("#tablaCuentas tbody");
+          tbody.innerHTML = "";
+
+          if (!Array.isArray(data) || data.length === 0) {
+              alert("No se encontraron resultados.");
+              return;
+          }
+
+          data.forEach((row, idx) => {
+              const tr = document.createElement("tr");
+              tr.innerHTML = `
+                  <td>${row.segmento ?? ""}</td>
+                  <td>${row.documento ?? ""}</td>
+                  <td>${row.cliente ?? ""}</td>
+                  <td>${row.cartera ?? ""}</td>
+                  <td>${row.subcartera ?? ""}</td>
+                  <td>${row.cuenta ?? ""}</td>
+                  <td>${row.cuenta_origen ?? ""}</td>
+                  <td>${row.capital ?? ""}</td>
+                  <td>${row.UltimaFechaPago ?? ""}</td>
+                  <td>${row.UltimoMontoPagado ?? ""}</td>
+              `;
+              
+              tr.addEventListener("click", () => seleccionarFila(row, tr));
+              tbody.appendChild(tr);
+
+              // Autoseleccionar la primera fila
+              if (idx === 0) tr.click();
+          });
+      })
+      .catch(err => {
+          console.error("Error en búsqueda:", err);
+          alert("Ocurrió un error en la conexión al buscar.");
+      });
+}
+
+
+function seleccionarFila(row, trEl) {
+   
+    document.querySelectorAll("#tablaCuentas tbody tr").forEach(tr => tr.classList.remove("table-primary"));
+    trEl.classList.add("table-primary");
+
+   
+    document.getElementById("doc_cliente").value   = row.documento ?? "";
+    document.getElementById("nom_cliente").value   = row.cliente ?? "";
+    document.getElementById("cta_cliente").value   = row.cuenta ?? "";
+    document.getElementById("cart_cliente").value  = row.cartera ?? "";
+    document.getElementById("subcart_cliente").value = row.subcartera ?? "";
+    document.getElementById("cap_cliente").value   = row.capital ?? "";
+}
+
+// Cargar Gestores
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("/gestores")
+      .then(res => res.json())
+      .then(data => {
+          const select = document.getElementById("gestor_call");
+          (data || []).forEach(g => {
+              const option = document.createElement("option");
+              option.value = g.documento;       
+              option.textContent = g.nombre;   
+              select.appendChild(option);
+          });
+      })
+      .catch(err => console.error("Error cargando gestores:", err));
+});
+
+// ---- NOTIFICACION (TOAST) ----
+function mostrarNotificacion(mensaje, esError = false) {
+    const div = document.getElementById("mensajeNotificacion");
+    div.innerText = mensaje;
+    div.style.backgroundColor = esError ? "#f44336" : "#2e7d32"; // COLORCITO VERDE MEJOR PRESENTACION
+    div.style.display = "block";
+    div.style.opacity = "0";
+    div.style.transition = "opacity .2s ease";
+    requestAnimationFrame(() => {
+        div.style.opacity = "1";
+    });
+    setTimeout(() => {
+        div.style.opacity = "0";
+        setTimeout(() => { div.style.display = "none"; }, 200);
+    }, 3000);
+}
+
+
+function limpiarFormulario() {
+    const form = document.getElementById("formPago");
+    const supervisor = document.getElementById("nom_supervisor")?.value || ""; 
+
+    Array.from(form.elements).forEach(el => {
+        const tag = el.tagName.toLowerCase();
+        if (tag === "input") {
+            const type = (el.type || "").toLowerCase();
+            if (type === "button" || type === "submit") return;
+            if (el.id === "nom_supervisor") return; 
+            if (type === "checkbox" || type === "radio") {
+                el.checked = false;
+            } else {
+                el.value = "";
+            }
+        } else if (tag === "textarea") {
+            el.value = "";
+        } else if (tag === "select") {
+            el.selectedIndex = 0; 
+        }
+    });
+
+    // Si usas flatpickr, limpiar visualmente
+    const fp = document.querySelector("#fecha_pago");
+    if (fp) fp.value = "";
+    // Restaurar supervisor
+    const sup = document.getElementById("nom_supervisor");
+    if (sup) sup.value = supervisor;
+}
+
+
+document.getElementById("formPago").addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    
+    if (!document.getElementById("doc_cliente").value) {
+        mostrarNotificacion("Seleccione una Cuenta del cliente en la grilla antes de guardar.", true);
+        return;
+    }
+
+    const formData = new FormData(this); // incluye ocultos + visibles
+    fetch("/guardar", { method: "POST", body: formData })
+      .then(res => res.json())
+      .then(r => {
+          
+          const ok = r.exito === true || r.status === "success" || !!r.mensaje;
+          if (ok) {
+              const msg = r.mensaje || r.message || "✅ Registro guardado correctamente.";
+              mostrarNotificacion(msg, false);
+              limpiarFormulario(); 
+          } else {
+              const errMsg = r.error || r.message || "No se pudo guardar el registro.";
+              mostrarNotificacion(errMsg, true);
+          }
+      })
+      .catch(err => {
+          console.error("Error guardando datos:", err);
+          mostrarNotificacion("Ocurrió un error en la conexión.", true);
+      });
+});
+
+// Validación de imagen
+function validarImagen(input) {
+    const file = input.files[0];
+    if (file) {
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        const allowedExtensions = /(\.jpg|\.jpeg|\.png|\.gif|\.webp)$/i;
+        
+        if (!allowedExtensions.exec(file.name)) {
+            mostrarNotificacion("Solo se permiten imágenes (jpg, jpeg, png, gif, webp).", true);
+            input.value = "";
+        } else if (file.size > maxSize) {
+            mostrarNotificacion("El archivo no puede superar los 5MB.", true);
+            input.value = "";
+        }
+    }
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

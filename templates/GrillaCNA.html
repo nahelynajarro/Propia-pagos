@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Consulta CNA{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <!-- Formulario de Fechas -->
+    <form id="formFechas" method="POST" action="{{ url_for('procesar_consulta') }}" 
+          class="row g-3 border rounded p-3 shadow-sm bg-light">
+        <div class="col-md-4">
+            <label for="fecha_inicio" class="form-label fw-bold">Fecha Inicio:</label>
+            <input type="date" id="fecha_inicio" name="fecha_inicio" 
+                   class="form-control form-control-sm border-primary" 
+                   value="{{ request.values.get('fecha_inicio', '') }}" required>
+        </div>
+        <div class="col-md-4">
+            <label for="fecha_fin" class="form-label fw-bold">Fecha Fin:</label>
+            <input type="date" id="fecha_fin" name="fecha_fin" 
+                   class="form-control form-control-sm border-primary" 
+                   value="{{ request.values.get('fecha_fin', '') }}" required>
+        </div>
+        <div class="col-md-4 align-self-end">
+            <button type="submit" class="btn btn-success w-100 shadow-sm">Procesar</button>
+        </div>
+    </form>
+
+    {% if resultados %}
+        <div class="mt-5">
+            <h4 class="mb-3 text-secondary">Resultados</h4>
+
+            <div class="table-responsive" style="max-height: 500px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px;">
+                <table id="tablaCNA" class="table table-sm table-hover align-middle text-center mb-0" style="font-size: 0.85rem;">
+                    <thead class="table-primary sticky-top">
+                        <tr>
+                            {% for col in columnas %}
+                                <th class="text-nowrap px-3 py-2">{{ col }}</th>
+                            {% endfor %}
+                            <th class="text-nowrap px-3 py-2">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in resultados %}
+                        <tr>
+                            {% for col in columnas %}
+                                <td class="text-nowrap px-3 py-2">{{ row[col] }}</td>
+                            {% endfor %}
+                            <td>
+                                <button type="button" 
+                                        class="btn btn-outline-primary btn-sm btn-abrir-modal"
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#modalEditar{{ loop.index }}"
+                                        data-index="{{ loop.index }}">
+                                    Guardar
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <nav class="mt-3">
+                <ul id="pagination" class="pagination justify-content-center pagination-sm"></ul>
+            </nav>
+        </div>
+
+        <!-- Modales -->
+        {% for row in resultados %}
+        <div class="modal fade" id="modalEditar{{ loop.index }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">Guardar Registro</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form class="formModal" data-index="{{ loop.index }}" enctype="multipart/form-data">
+                        <div class="modal-body">
+                            <div class="row g-3">
+                                {% for col in columnas %}
+                                    <!-- Todos los campos de la grilla como hidden -->
+                                    <input type="hidden" name="{{ col }}_{{ loop.index }}" value="{{ row[col] }}">
+                                {% endfor %}
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Fecha Recepción</label>
+                                    <input type="date" name="fecha_recepcion_{{ loop.index }}" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Fecha Validación</label>
+                                    <input type="date" name="fecha_validacion_{{ loop.index }}" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label fw-bold">Archivo EML (máx. 5 MB)</label>
+                                    <input type="file" name="archivo_eml_{{ loop.index }}" class="form-control form-control-sm" accept=".eml" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="submit" class="btn btn-success btn-sm">Guardar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+    {% elif request.method == 'POST' %}
+        <div class="alert alert-warning mt-5 shadow-sm">
+            No se encontraron datos en el rango de fechas seleccionado.
+        </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Limitar fechas al día de hoy
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("fecha_inicio").setAttribute("max", today);
+    document.getElementById("fecha_fin").setAttribute("max", today);
+
+    // Paginación
+    const rows = document.querySelectorAll("#tablaCNA tbody tr");
+    const rowsPerPage = 10;
+    const totalPages = Math.ceil(rows.length / rowsPerPage);
+    const pagination = document.getElementById("pagination");
+
+    function showPage(page) {
+        rows.forEach((row, i) => row.style.display = (i >= (page - 1) * rowsPerPage && i < page * rowsPerPage) ? "" : "none");
+        document.querySelectorAll("#pagination li").forEach(li => li.classList.remove("active"));
+        const currentLi = document.querySelector(`#pagination li[data-page='${page}']`);
+        if(currentLi) currentLi.classList.add("active");
+    }
+
+    for (let i = 1; i <= totalPages; i++) {
+        const li = document.createElement("li");
+        li.className = "page-item";
+        li.dataset.page = i;
+        li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+        li.addEventListener("click", (e) => { e.preventDefault(); showPage(i); });
+        pagination.appendChild(li);
+    }
+
+    if (totalPages > 0) showPage(1);
+
+    // Envío de modales vía AJAX con validación de tamaño de archivo
+    document.querySelectorAll(".formModal").forEach(form => {
+        form.addEventListener("submit", function(e){
+            e.preventDefault();
+            const index = this.dataset.index;
+            const fileInput = this.querySelector(`input[type="file"][name="archivo_eml_${index}"]`);
+            
+            if(fileInput.files.length === 0){
+                alert("Debe seleccionar un archivo EML.");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            if(file.size > 5 * 1024 * 1024){ // 5 MB
+                alert("El archivo no puede superar los 5 MB.");
+                return;
+            }
+
+            const formData = new FormData(this);
+
+            fetch("{{ url_for('procesar_guardado') }}", {
+                method: "POST",
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data && data.success){
+                    alert("Registro guardado correctamente!");
+                    const modalEl = document.getElementById(`modalEditar${index}`);
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    modal.hide();
+                } else {
+                    const msg = data && data.error ? data.error : "Error desconocido";
+                    alert("Error al guardar: " + msg);
+                }
+            })
+            .catch(err => alert("Error de conexión: " + err));
+        });
+    });
+});
+</script>
+{% endblock %}

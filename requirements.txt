@@ -1,0 +1,8 @@
+flask
+flask-wtf
+wtforms
+pandas
+pyodbc
+werkzeug
+XlsxWriter
+openpyxl

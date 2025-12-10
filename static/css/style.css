@@ -1,0 +1,101 @@
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: url("../images/fondo.jpg") no-repeat center center fixed;
+    background-size: cover;
+    height: 100vh;
+}
+
+.login-box {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 40px 30px;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    width: 350px;
+    animation: fadeIn 0.8s ease-in-out;
+}
+
+.login-box h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    color: #2e86de;
+    font-weight: bold;
+}
+
+.login-box label {
+    font-weight: bold;
+    color: #333;
+}
+
+.login-box select,
+.login-box input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0 15px 0;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.login-box button {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(45deg, #2e86de, #1e6bb8);
+    border: none;
+    color: white;
+    font-size: 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.3s ease-in-out;
+}
+
+.login-box button:hover {
+    background: linear-gradient(45deg, #1e6bb8, #155d99);
+}
+#tablaCuentas th,
+#tablaCuentas td {
+    white-space: nowrap;  /* Evita que el texto se parta */
+    min-width: 80px;       /* Ancho mínimo para que no se encoja demasiado */
+}
+
+
+.error {
+    color: red;
+    text-align: center;
+    font-size: 14px;
+    margin-top: 10px;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+
+#toast {
+    visibility: hidden;
+    min-width: 250px;
+    background-color: #4CAF50;
+    color: white;
+    text-align: center;
+    border-radius: 8px;
+    padding: 16px;
+    position: fixed;
+    z-index: 9999;
+    left: 50%;
+    bottom: 30px;
+    transform: translateX(-50%);
+    font-size: 16px;
+    box-shadow: 0px 2px 8px rgba(0,0,0,0.3);
+    transition: opacity 0.5s ease, bottom 0.5s ease;
+}
+
+#toast.error {
+    background-color: #e74c3c;
+}
+
+#toast.show {
+    visibility: visible;
+    opacity: 1;
+    bottom: 50px;
+}

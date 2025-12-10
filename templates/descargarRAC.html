@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- ====== estilos del módulo (aislados) ====== -->
+<style>
+  /* contenedor y tarjeta */
+  .rac-wrap { max-width: 980px; margin-inline: auto; }
+  .rac-card { 
+    border: 0; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,.12);
+    backdrop-filter: blur(4px);
+  }
+  .rac-card .card-header {
+    background: linear-gradient(135deg, #0d6efd, #3b82f6);
+    color: #fff; border: 0; padding-block: .9rem;
+  }
+  .rac-title { display: inline-flex; align-items: center; gap: .6rem; font-weight: 600; }
+  .rac-title svg { width: 21px; height: 21px; }
+
+  /* labels y ayudas */
+  .form-label { font-weight: 600; letter-spacing: .2px; }
+  .form-text { color: #64748b; }
+
+  /* inputs con icono */
+  .input-icon { position: relative; }
+  .input-icon svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 18px; height: 18px; opacity: .55;
+  }
+  .input-icon select.form-select { padding-left: 2.2rem; }
+
+  /* botón con gradiente */
+  .btn-gradient {
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    border: 0; color: #fff; font-weight: 600;
+    border-radius: 999px; transition: transform .05s ease, box-shadow .2s ease;
+    box-shadow: 0 6px 18px rgba(37,99,235,.35);
+  }
+  .btn-gradient:hover { filter: brightness(1.02); box-shadow: 0 8px 22px rgba(14,165,233,.35); }
+  .btn-gradient:active { transform: translateY(1px); }
+
+  /* divider suave */
+  .rac-divider { height: 1px; background: linear-gradient(90deg, transparent, #e5e7eb, transparent); margin-top: 1rem; }
+
+  /* dark mode friendly (si usas modo oscuro) */
+  @media (prefers-color-scheme: dark) {
+    .rac-card { box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    .form-text { color: #94a3b8; }
+    .rac-divider { background: linear-gradient(90deg, transparent, #1f2937, transparent); }
+  }
+</style>
+
+<div class="rac-wrap">
+  <div class="card rac-card mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <div class="rac-title">
+        <!-- icono libro -->
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.5A2.5 2.5 0 0 1 8.5 2h9A2.5 2.5 0 0 1 20 4.5V18a2 2 0 0 1-2 2H9a3 3 0 0 0-3 3V4.5zM8 6h10v2H8V6zm0 4h10v2H8v-2z"/></svg>
+        Reporte RAC por Periodo
+      </div>
+    </div>
+
+    <div class="card-body">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} mb-3" role="alert">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('descargarRAC') }}" target="_blank" class="needs-validation" novalidate>
+        {% if csrf_token %}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+
+        <div class="row g-4">
+          <!-- Tipo de reporte -->
+          <div class="col-md-4">
+            <label for="tipo_reporte" class="form-label">Tipo de Reporte</label>
+            <div class="input-icon">
+              <!-- icono gráfico -->
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h2v18H3V3zm4 10h2v8H7v-8zm4-6h2v14h-2V7zm4-4h2v18h-2V3zm4 8h2v10h-2V11z"/></svg>
+              <select id="tipo_reporte" class="form-select" name="tipo_reporte" required>
+                <option value="" selected disabled>Seleccione...</option>
+                <option value="efectiva1">Efectiva 1</option>
+                <option value="efectiva2">Efectiva 2</option>
+                <option value="finanty">Finanty</option>
+              </select>
+            </div>
+            <div class="invalid-feedback">Selecciona un tipo de reporte.</div>
+          </div>
+
+          <!-- Periodo -->
+          <div class="col-md-4">
+            <label for="periodo" class="form-label">Periodo</label>
+            <div class="input-icon">
+              <!-- icono calendario -->
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h2v2h6V2h2v2h3a2 2 0 0 1 2 2v3H2V6a2 2 0 0 1 2-2h3V2zm15 8v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8h20z"/></svg>
+              <select id="periodo" class="form-select" name="periodo" required>
+                {% if periodos and periodos|length > 0 %}
+                  {% for p in periodos %}
+                    <option value="{{ p }}">{{ p }}</option>
+                  {% endfor %}
+                {% else %}
+                  <option value="" disabled selected>No hay períodos habilitados</option>
+                {% endif %}
+              </select>
+            </div>
+            <div class="invalid-feedback">Selecciona un período.</div>
+          </div>
+
+          <!-- Botón -->
+          <div class="col-md-4 d-flex align-items-end">
+            {% if puede_descargar_rac %}
+              <button id="btn-descargar" type="submit" class="btn btn-gradient w-100 py-2">
+                <span class="spinner-border spinner-border-sm me-2 d-none" id="spin" role="status" aria-hidden="true"></span>
+                Descargar Reporte
+              </button>
+            {% else %}
+              <button type="button" class="btn btn-secondary w-100 py-2" disabled
+                      title="No tienes permisos para descargar">
+                Descargar Reporte
+              </button>
+            {% endif %}
+          </div>
+        </div>
+
+
+
+
+
+
+        <div class="rac-divider"></div>
+        <div class="text-center small mt-3 text-muted">
+          Selecciona un tipo de reporte y periodo. La descarga se abrirá en una pestaña nueva.
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ====== JS: validación + spinner (opcional) ====== -->
+<script>
+  (function () {
+    'use strict';
+    const form = document.querySelector('form.needs-validation');
+    const btn  = document.getElementById('btn-descargar');
+    const spin = document.getElementById('spin');
+
+    if (form && btn && spin) {
+      form.addEventListener('submit', function (ev) {
+        if (!form.checkValidity()) {
+          ev.preventDefault(); ev.stopPropagation();
+          form.classList.add('was-validated'); return;
+        }
+        // Breve feedback visual sin bloquear la UI (como abre en _blank no se "pega")
+        btn.setAttribute('aria-busy','true');
+        spin.classList.remove('d-none');
+        setTimeout(() => { spin.classList.add('d-none'); btn.removeAttribute('aria-busy'); }, 1200);
+      }, false);
+    }
+  })();
+</script>
+
+{% endblock %}

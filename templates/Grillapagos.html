@@ -1,0 +1,166 @@
+{% if mensaje %}
+<div id="alertMensaje" style="padding: 15px; background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7; border-radius: 5px; margin-bottom: 20px;">
+    {{ mensaje }}
+</div>
+
+<script>
+    setTimeout(function() {
+        var alertDiv = document.getElementById('alertMensaje');
+        if (alertDiv) {
+            alertDiv.style.transition = "opacity 0.5s ease";
+            alertDiv.style.opacity = 0;
+            setTimeout(function() {
+                alertDiv.remove();
+            }, 500);
+        }
+    }, 3000);
+</script>
+{% endif %}
+
+{% extends "base.html" %}
+
+{% block title %}Descargar Pagos BCP{% endblock %}
+
+{% block content %}
+<div class="container my-5 d-flex justify-content-center">
+    <div class="card shadow-lg border-0 rounded-4 w-75">
+        
+        <!-- Header -->
+        <div class="card-header text-white rounded-top-4 d-flex align-items-center" 
+            style="background: linear-gradient(90deg, #0d6efd, #0a58ca); font-size: 0.9rem;">
+            <i class="bi bi-file-text me-2"></i>
+            <span class="fw-bold">Reporte de Pagos BCP</span>
+        </div>
+
+        <!-- Body -->
+        <div class="card-body p-5 position-relative">
+            <!-- Formulario -->
+            <form id="form-fechas" action="{{ url_for('obtener_pagosbcp') }}" method="get" target="_blank" novalidate>
+                <div class="row g-4">
+                    <!-- Fecha Inicio -->
+                    <div class="col-md-6">
+                        <label for="fechaini" class="form-label fw-semibold text-secondary">
+                            <i class="bi bi-calendar-date me-1"></i> Fecha Inicio:
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-primary border-primary">
+                                <i class="bi bi-calendar"></i>
+                            </span>
+                            <input type="text" id="fechaini" name="fechaini"
+                                   class="form-control border-primary rounded-end shadow-sm datepicker" 
+                                   placeholder="Ingrese fecha inicio" required>
+                        </div>
+                    </div>
+
+                    <!-- Fecha Fin -->
+                    <div class="col-md-6">
+                        <label for="fechafin" class="form-label fw-semibold text-secondary">
+                            <i class="bi bi-calendar-event me-1"></i> Fecha Fin:
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-primary border-primary">
+                                <i class="bi bi-calendar-check"></i>
+                            </span>
+                            <input type="text" id="fechafin" name="fechafin"
+                                   class="form-control border-primary rounded-end shadow-sm datepicker" 
+                                   placeholder="Ingrese fecha fin" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error Message -->
+                <div id="mensaje-error" class="alert alert-danger alert-dismissible fade show mt-4 d-none" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span id="texto-error"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="mt-5">
+                    <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm d-flex align-items-center justify-content-center"
+                            style="transition: all 0.3s;">
+                        <i class="bi bi-file-earmark-arrow-down me-2"></i> Descargar Reporte
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Footer -->
+        <div class="card-footer bg-light text-muted text-center small">
+            <!-- Logo BCP -->
+            <img src="{{ url_for('static', filename='images/bcp.png') }}" 
+                alt="BCP Logo"
+                style="width: 140px; height: 30px; background: transparent; margin-bottom: 12px;">
+
+            <p class="mb-2 text-primary fw-bold">
+                Selecciona el rango de fechas para generar el reporte BCP.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+<!-- Flatpickr CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+<!-- Additional Styles -->
+<style>
+    .btn-primary:hover {
+        background-color: #084298 !important;
+        transform: scale(1.05);
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+    }
+    .card-body {
+        background-color: #f9f9f9;
+    }
+    .flatpickr-calendar {
+        z-index: 9999 !important;
+    }
+</style>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
+<script>
+    // Inicializar Flatpickr
+    flatpickr(".datepicker", {
+        dateFormat: "Ymd", // formato esperado por tu SP
+        altInput: true,
+        altFormat: "d/m/Y",
+        allowInput: true,
+        defaultDate: null,
+        wrap: false,
+        locale: "es",
+        maxDate: "today"
+    });
+
+    // Validación del formulario
+    document.getElementById("form-fechas").addEventListener("submit", function(event) {
+        const inicio = document.getElementById("fechaini").value;
+        const fin = document.getElementById("fechafin").value;
+        const mensajeError = document.getElementById("mensaje-error");
+        const textoError = document.getElementById("texto-error");
+
+        if (!inicio || !fin) {
+            event.preventDefault();
+            textoError.textContent = "Debe ingresar ambas fechas.";
+            mensajeError.classList.remove("d-none");
+        } else if (fin < inicio) {
+            event.preventDefault();
+            textoError.textContent = "La fecha fin no puede ser menor que la fecha inicio.";
+            mensajeError.classList.remove("d-none");
+        } else {
+            mensajeError.classList.add("d-none");
+        }
+
+        if (!mensajeError.classList.contains("d-none")) {
+            setTimeout(() => {
+                mensajeError.classList.add("d-none");
+            }, 3000);
+        }
+    });
+</script>
+
+{% endblock %}
